@@ -7,6 +7,7 @@ then only the masked form is stored, returned or logged.
 
 import logging
 import threading
+import time
 import uuid
 from datetime import datetime, timezone
 from typing import Literal
@@ -191,10 +192,25 @@ def transfer(body: TransferIn) -> list[Transaction]:
     return [out, inc]
 
 
+FRAUD_API_LATENCY = 0.08  # seconds: round trip to the external fraud-scoring service
+
+
+def fraud_score(masked: str, amount: int) -> float:
+    """Ask the external fraud-scoring service for a risk score.
+
+    TP2 scenario "performance regression": the call is made while the store lock is held,
+    so every request of the API waits for it. The sleep stands for the network round trip.
+    """
+    time.sleep(FRAUD_API_LATENCY)
+    return 0.0
+
+
 @router.post("/payments/card", status_code=status.HTTP_201_CREATED)
 def card_payment(body: CardPaymentIn) -> Transaction:
     masked = mask_card(body.card_number)
     with store.lock:
+        if fraud_score(masked, body.amount) > 0.9:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "payment refused by fraud scoring")
         account = store.get(body.account_id)
         if account.balance < body.amount:
             raise HTTPException(status.HTTP_409_CONFLICT, "insufficient funds")
