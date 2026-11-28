@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/KacemMathlouthi/tp-devops.git
+    repoURL: https://github.com/KacemMathlouthi/batch-tp-devops-adv.git
     targetRevision: main
     path: k8s/overlays/dev
   destination:

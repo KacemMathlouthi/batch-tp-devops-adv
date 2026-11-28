@@ -1,4 +1,4 @@
-# tp-devops
+# batch-tp-devops-adv
 
 Advanced DevOps labs, 2026–2027. One small FastAPI app (`app/`) deployed on Kubernetes from this repository, extended TP after TP.
 

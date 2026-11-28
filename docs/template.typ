@@ -108,7 +108,7 @@
   short-title: "",
   title: "",
   subtitle: "",
-  repo: "github.com/KacemMathlouthi/tp-devops",
+  repo: "github.com/KacemMathlouthi/batch-tp-devops-adv",
   image-ref: none,
   body,
 ) = {
