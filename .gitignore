@@ -3,3 +3,11 @@
 .venv/
 __pycache__/
 .playwright-mcp/
+
+# test and pipeline outputs (TP2)
+.coverage
+coverage.xml
+reports/
+.scannerwork/
+.sonar/
+artifacts/

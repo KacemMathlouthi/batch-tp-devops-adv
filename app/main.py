@@ -1,3 +1,4 @@
+import logging
 import os
 import socket
 from datetime import datetime, timezone
@@ -7,11 +8,16 @@ from string import Template
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 
+from payflex import router as payflex_router
+
 APP_VERSION = os.getenv("APP_VERSION", "dev")
 POD_NAME = os.getenv("POD_NAME", socket.gethostname())
-REPO_URL = "https://github.com/KacemMathlouthi/tp-devops"
+REPO_URL = "https://github.com/KacemMathlouthi/batch-tp-devops-adv"
 
-app = FastAPI(title="tp-gitops")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+app = FastAPI(title="PayFlex API", version=APP_VERSION)
+app.include_router(payflex_router)
 
 PAGE = Template((Path(__file__).parent / "templates" / "index.html").read_text(encoding="utf-8"))
 

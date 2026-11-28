@@ -1,0 +1,258 @@
+name: payflex
+
+# PayFlex CI/CD (TP2): multi-level tests, confidentiality scans, SonarQube and a quality gate
+# that classifies every indicator. A CRITICAL verdict fails its stage: every later stage is
+# skipped (fail fast), nothing is deployed, and the "quality report" job writes the incident.
+# A WARNING (non-critical) only raises an annotation and a line in the report.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/kacemmathlouthi/tp-devops
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+
+jobs:
+  # ── 1. Confidentiality of the source: code, configuration, Git history ──
+  secrets:
+    name: 1. confidentiality (source)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0                  # the whole history, not only the last commit
+
+      - name: install gitleaks (checksum verified)
+        run: &install-gitleaks |
+          curl -sSLo gl.tgz https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz
+          echo "${GITLEAKS_SHA256}  gl.tgz" | sha256sum -c
+          tar -xzf gl.tgz gitleaks && sudo mv gitleaks /usr/local/bin/ && rm gl.tgz
+
+      - name: scan code, configuration and history
+        run: |
+          mkdir -p reports
+          gitleaks git . -c .gitleaks.toml --log-opts="--full-history HEAD" --redact --exit-code 0 \
+            --report-format json --report-path reports/gitleaks-history.json
+          gitleaks dir . -c .gitleaks.toml --redact --exit-code 0 \
+            --report-format json --report-path reports/gitleaks-source.json
+
+      - name: gate (confidentiality rate must be 100 %)
+        run: python3 ci/gate.py secrets
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: reports-1-secrets, path: reports/ }
+
+  # ── 2. Unit tests and coverage ──────────────────────────────────────────
+  unit:
+    name: 2. unit tests + coverage
+    runs-on: ubuntu-latest
+    needs: secrets
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.7.20"
+
+      - name: pytest with coverage
+        working-directory: app
+        run: |
+          uv sync --frozen
+          # the gate decides, from the reports, whether a failure is critical
+          uv run pytest --cov --cov-report=term --cov-report=xml:coverage.xml \
+            --junitxml=../reports/junit-unit.xml || true
+          # coverage paths are relative to app/, SonarQube resolves them from the repository root
+          sed -i 's|<source>.</source>|<source>app</source>|' coverage.xml
+
+      - name: gate (tests pass, coverage >= 80 % OK, 70-80 % warning, < 70 % critical)
+        run: python3 ci/gate.py unit
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reports-2-unit
+          path: |
+            reports/
+            app/coverage.xml
+
+  # ── 3. Static analysis: SonarQube Community and its quality gate ────────
+  sonar:
+    name: 3. code quality (sonarqube)
+    runs-on: ubuntu-latest
+    needs: unit
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0                  # blame and new-code detection
+
+      - uses: actions/download-artifact@v8
+        with: { name: reports-2-unit, path: . }
+
+      - name: start an ephemeral SonarQube Community
+        run: |
+          docker run -d --name sonarqube -p 9000:9000 -e SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true \
+            sonarqube:26.10.0.133078-community
+
+      - name: quality gate PayFlex, analysis, export
+        run: ci/sonar.sh http://localhost:9000 reports
+
+      - name: gate (sonar quality gate = critical, code smells = warning)
+        run: python3 ci/gate.py sonar
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: reports-3-sonar, path: reports/sonar-*.json }
+
+  # ── 4. Integration tests in an ephemeral container + artifact scan ──────
+  integration:
+    name: 4. integration tests + artifact scan
+    runs-on: ubuntu-latest
+    needs: sonar
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: build the image
+        run: docker build -t payflex:${{ github.sha }} --build-arg APP_VERSION=${{ github.sha }} app
+
+      - name: start the ephemeral environment
+        run: |
+          docker run -d --name payflex -p 8000:8000 payflex:${{ github.sha }}
+          for i in $(seq 30); do curl -sf localhost:8000/healthz && exit 0; sleep 1; done
+          docker logs payflex; exit 1
+
+      - name: api scenario (newman)
+        run: |
+          mkdir -p reports
+          npx --yes newman@6.2.3 run tests/api/payflex.postman_collection.json \
+            --env-var baseUrl=http://localhost:8000 \
+            --reporters cli,json,junit --reporter-json-export reports/newman.json \
+            --reporter-junit-export reports/junit-integration.xml || true
+
+      - name: collect artifacts (application logs, image filesystem)
+        run: |
+          mkdir -p artifacts/logs artifacts/image
+          docker logs payflex > artifacts/logs/app.log 2>&1
+          docker rm -f payflex
+          cid=$(docker create payflex:${{ github.sha }})
+          docker export "$cid" | tar -x -C artifacts/image
+          docker rm "$cid"
+
+      - name: install gitleaks (checksum verified)
+        run: *install-gitleaks
+
+      - name: scan artifacts (image, logs, test reports)
+        run: |
+          for scope in image logs; do
+            gitleaks dir artifacts/$scope -c .gitleaks.toml --redact --exit-code 0 \
+              --report-format json --report-path reports/gitleaks-$scope.json
+          done
+          gitleaks dir reports -c .gitleaks.toml --redact --exit-code 0 \
+            --report-format json --report-path reports/gitleaks-reports.json
+
+      - name: gate (every API assertion passes)
+        run: python3 ci/gate.py integration
+
+      - name: gate (confidentiality of the artifacts must be 100 %)
+        run: python3 ci/gate.py artifacts
+
+      - name: save the tested image for the next stages
+        run: docker save payflex:${{ github.sha }} | gzip > payflex-image.tar.gz
+
+      - uses: actions/upload-artifact@v7
+        with: { name: payflex-image, path: payflex-image.tar.gz, retention-days: 3 }
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reports-4-integration
+          path: |
+            reports/
+            artifacts/logs/
+
+  # ── 5. Performance: k6 against the image that passed the integration ───
+  performance:
+    name: 5. performance (k6)
+    runs-on: ubuntu-latest
+    needs: integration
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with: { name: payflex-image }
+
+      - name: start the ephemeral environment
+        run: |
+          gunzip -c payflex-image.tar.gz | docker load
+          docker run -d --name payflex -p 8000:8000 payflex:${{ github.sha }}
+          for i in $(seq 30); do curl -sf localhost:8000/healthz && exit 0; sleep 1; done
+          docker logs payflex; exit 1
+
+      - name: load test (k6)
+        run: |
+          mkdir -p reports && chmod 777 reports
+          docker run --rm --network host -v "$PWD":/w -w /w grafana/k6:0.54.0 run \
+            --summary-export reports/k6-summary.json -e BASE_URL=http://localhost:8000 \
+            tests/perf/load.js || true
+
+      - name: gate (p95 < 200 ms OK, 200-500 ms warning, > 500 ms or errors > 2 % critical)
+        run: python3 ci/gate.py performance
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: reports-5-performance, path: reports/ }
+
+  # ── 6. Deployment: only on main, only if no critical error ─────────────
+  deploy:
+    name: 6. deploy (ghcr.io)
+    runs-on: ubuntu-latest
+    needs: performance
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: payflex-image }
+
+      - name: push the tested image
+        run: |
+          gunzip -c payflex-image.tar.gz | docker load
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          tag=$IMAGE:payflex-${GITHUB_SHA::7}
+          docker tag payflex:${{ github.sha }} $tag
+          docker push $tag
+          echo "### 🚀 Deployed \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
+
+  # ── Report: every verdict, and the incident if the pipeline stopped ────
+  report:
+    name: quality report
+    runs-on: ubuntu-latest
+    needs: [secrets, unit, sonar, integration, performance, deploy]
+    if: always()
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: reports-*
+          path: collected
+          merge-multiple: true
+
+      - name: quality / incident report
+        run: |
+          # artifacts keep or drop their reports/ prefix depending on how many paths they hold
+          mkdir -p reports
+          find collected -type f \( -name 'gate-*.json' -o -name 'gitleaks-*.json' \) -exec cp {} reports/ \;
+          python3 ci/gate.py report
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: quality-report, path: reports/quality-report.md }

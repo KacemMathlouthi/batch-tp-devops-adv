@@ -1,0 +1,28 @@
+# PayFlex quality gate: thresholds read by ci/gate.py.
+# value in the WARNING band  -> non-critical: the pipeline continues, with an alert
+# value past the CRITICAL limit -> critical: the stage fails, the pipeline stops (no deployment)
+
+[coverage]            # % of lines covered by the unit tests
+target = 80           # >= target: OK
+critical_below = 70   # 70 <= coverage < 80: warning; < 70: critical
+
+[unit_tests]
+max_failures = 0      # any failing unit test is critical
+
+[sonar]
+# The SonarQube quality gate itself holds the critical conditions (coverage < 70,
+# blocker issue, reliability rating D/E). Code smells are only reported as warnings.
+warn_code_smells_above = 0
+warn_reliability_rating_above = 1   # B or C (low/medium bug): warning
+
+[integration]
+max_failed_assertions = 0           # any broken API contract is critical
+
+[performance]         # k6, milliseconds and ratios
+p95_target_ms = 200   # p95 < 200 ms and errors < 1 %: OK
+p95_critical_ms = 500 # 200 <= p95 <= 500: warning; p95 > 500: critical
+errors_target = 0.01
+errors_critical = 0.02
+
+[confidentiality]
+max_leaks = 0         # tolerated leaks: confidentiality rate must be 100 %

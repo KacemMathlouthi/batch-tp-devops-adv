@@ -1,0 +1,38 @@
+# Gitleaks configuration for PayFlex (TP2).
+# Default rules (passwords, tokens, OAuth secrets, private keys, cloud keys...)
+# plus PII rules for payment card numbers (PCI DSS: a full PAN must never be
+# stored, logged or shipped in an artifact).
+
+title = "payflex"
+
+[extend]
+useDefault = true
+
+# Visa, Mastercard, Amex, Discover: 13 to 19 digits, optionally grouped with spaces or dashes.
+[[rules]]
+id = "pii-card-number"
+description = "Payment card number (PAN) in clear"
+# The number must stand on its own: not glued to letters (hashes, ids) nor to a
+# decimal point (floats in JSON reports).
+regex = '''(?:^|[^0-9A-Za-z.*_/])((?:4[0-9]{3}|5[1-5][0-9]{2}|2[2-7][0-9]{2}|6011|3[47][0-9]{2})(?:[ -]?[0-9]{4}){2}[ -]?[0-9]{1,7})(?:$|[^0-9A-Za-z_.])'''
+secretGroup = 1
+keywords = ["4", "5", "2", "6011", "34", "37"]
+tags = ["pii", "pci"]
+
+  # Public test numbers published by payment providers: they are not PII and the
+  # tests need them. Every other card number is reported.
+  [[rules.allowlists]]
+  description = "PSP test card numbers"
+  regexTarget = "secret"
+  regexes = [
+    '''^4111[ -]?1111[ -]?1111[ -]?111[12]$''',
+    '''^5555[ -]?5555[ -]?5555[ -]?4444$''',
+    '''^3782[ -]?822463[ -]?10005$''',
+    '''^1234[ -]?5678[ -]?1234[ -]?5678$''',
+  ]
+
+# Masked numbers ("**** **** **** 1111") are what the app is supposed to log.
+[[allowlists]]
+description = "masked card numbers"
+regexTarget = "match"
+regexes = ['''\*{4} \*{4} \*{4} [0-9]{4}''']
