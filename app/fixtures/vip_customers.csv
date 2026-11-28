@@ -1,0 +1,6 @@
+# FAKE DATA FOR THE TP2 DATA-LEAK SCENARIO: random Luhn-valid numbers, not real cards
+# a developer copied 'VIP customers' into a fixture to reproduce a bug
+owner,card_number,limit
+Sana Ben Ali,4970 0883 1039 6851,500000
+Youssef Trabelsi,5132 6818 3599 7658,500000
+Lina Gharbi,4532 7344 3418 5248,500000
