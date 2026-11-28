@@ -1,5 +1,5 @@
 *.pdf
-!compte-rendu/*.pdf
+!tp*/compte-rendu/*.pdf
 .venv/
 __pycache__/
 .playwright-mcp/
