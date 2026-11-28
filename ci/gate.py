@@ -51,14 +51,17 @@ ARTIFACT_SCOPES = ("image", "logs", "reports")     # built image, app logs, test
 
 
 def leaks_in(scopes):
-    leaks, scanned = [], []
+    """Distinct leaks: the same secret seen by two scans (history and working tree) counts once."""
+    found, scanned = {}, []
     for scope in scopes:
         f = REPORTS / f"gitleaks-{scope}.json"
         if not f.exists():
             continue
         scanned.append(scope)
         for leak in json.loads(f.read_text() or "[]"):
-            leaks.append(f"{scope}: {leak['RuleID']} in {leak['File']}:{leak['StartLine']}")
+            key = f"{leak['RuleID']} in {leak['File']}:{leak['StartLine']}"
+            found.setdefault(key, []).append(scope)
+    leaks = [f"{key} (found by: {', '.join(where)})" for key, where in found.items()]
     return leaks, scanned
 
 
@@ -235,7 +238,7 @@ def report() -> int:
         if skipped:
             lines += ["**Not executed**: " + ", ".join(skipped), ""]
     else:
-        lines += ["## 🟢 All critical criteria passed: deployment allowed", ""]
+        lines += ["## 🟢 All critical criteria passed: deployment allowed (runs on main only)", ""]
     if warnings:
         lines += [f"## 🟠 Non-critical alerts ({len(warnings)})", ""]
         lines += [f"- **{i['indicator']}**: {i['message']}" for i in warnings] + [""]
