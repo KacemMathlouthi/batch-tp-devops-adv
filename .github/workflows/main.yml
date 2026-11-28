@@ -109,7 +109,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: reports-3-sonar, path: reports/sonar-*.json }
+        with: { name: reports-3-sonar, path: reports/ }
 
   # ── 4. Integration tests in an ephemeral container + artifact scan ──────
   integration:
