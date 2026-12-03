@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pricing-engine
+  namespace: perf-lab
+  labels: {app: pricing-engine}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: pricing-engine}
+  template:
+    metadata:
+      labels: {app: pricing-engine}
+    spec:
+      containers:
+        - name: pricing-engine
+          image: pricing-engine:1.0
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8080, name: http}]
+          # nominal regime; the scenarios change these values (see README)
+          env:
+            - {name: BASE_LATENCY_MS, value: "15"}
+            - {name: SLOW_RATIO, value: "0"}
+            - {name: SLOW_LATENCY_MS, value: "0"}
+            - {name: ERROR_RATE, value: "0"}
+            - {name: CPU_WORK, value: "7500"}   # ~1 ms of CPU per request
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+          resources:
+            requests: {cpu: 100m, memory: 32Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pricing-engine
+  namespace: perf-lab
+spec:
+  type: ClusterIP
+  selector: {app: pricing-engine}
+  ports: [{name: http, port: 8080, targetPort: http}]

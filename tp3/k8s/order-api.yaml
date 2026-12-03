@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-api
+  namespace: perf-lab
+  labels: {app: order-api}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: order-api}
+  template:
+    metadata:
+      labels: {app: order-api}
+    spec:
+      containers:
+        - name: order-api
+          image: order-api:1.0
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8000, name: http}]
+          env:
+            - {name: PRICING_URL, value: "http://pricing-engine:8080"}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+          resources:
+            requests: {cpu: 250m, memory: 128Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-api
+  namespace: perf-lab
+spec:
+  type: ClusterIP
+  selector: {app: order-api}
+  ports: [{name: http, port: 8000, targetPort: http}]
