@@ -1,0 +1,42 @@
+# Minimal kube-prometheus-stack: Prometheus + Grafana, nothing else.
+alertmanager:
+  enabled: false
+nodeExporter:
+  enabled: false
+kubeStateMetrics:
+  enabled: false
+defaultRules:
+  create: false
+kubeApiServer:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+coreDns:
+  enabled: false
+# kubelet stays on: its cAdvisor endpoint gives the CPU usage and throttling of pricing-engine.
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 5s
+    evaluationInterval: 5s
+    retention: 2d
+    # pick up every ServiceMonitor, not only the ones labelled for this Helm release
+    serviceMonitorSelectorNilUsesHelmValues: false
+
+grafana:
+  adminPassword: perf-lab
+  defaultDashboardsEnabled: false
+  grafana.ini:
+    auth.anonymous:
+      enabled: true
+      org_role: Viewer
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
