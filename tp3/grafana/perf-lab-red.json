@@ -28,7 +28,7 @@
         "x": 0,
         "y": 0,
         "w": 12,
-        "h": 8
+        "h": 10
       },
       "targets": [
         {
@@ -77,7 +77,7 @@
         "x": 12,
         "y": 0,
         "w": 12,
-        "h": 8
+        "h": 10
       },
       "targets": [
         {
@@ -151,9 +151,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 10,
         "w": 12,
-        "h": 8
+        "h": 10
       },
       "targets": [
         {
@@ -218,9 +218,9 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 8,
+        "y": 10,
         "w": 12,
-        "h": 8
+        "h": 10
       },
       "targets": [
         {
@@ -228,7 +228,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_server_request_duration_seconds_count{namespace=\"perf-lab\",http_response_status_code=~\"5..\"}[1m])) by (service_name) / sum(rate(http_server_request_duration_seconds_count{namespace=\"perf-lab\"}[1m])) by (service_name)",
+          "expr": "sum(rate(http_server_request_duration_seconds_count{namespace=\"perf-lab\",http_response_status_code=~\"5..\"}[1m])) by (service_name) / sum(rate(http_server_request_duration_seconds_count{namespace=\"perf-lab\"}[1m])) by (service_name) or sum(rate(http_server_request_duration_seconds_count{namespace=\"perf-lab\"}[1m])) by (service_name) * 0",
           "legendFormat": "serveur {{service_name}}",
           "refId": "serveur {{service_na"
         },
@@ -237,7 +237,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_client_request_duration_seconds_count{service_name=\"order-api\",http_response_status_code=~\"5..\"}[1m])) / sum(rate(http_client_request_duration_seconds_count{service_name=\"order-api\"}[1m]))",
+          "expr": "sum(rate(http_client_request_duration_seconds_count{service_name=\"order-api\",http_response_status_code=~\"5..\"}[1m])) / sum(rate(http_client_request_duration_seconds_count{service_name=\"order-api\"}[1m])) or sum(rate(http_client_request_duration_seconds_count{service_name=\"order-api\"}[1m])) * 0",
           "legendFormat": "client order-api → pricing-engine",
           "refId": "client order-api → p"
         }
@@ -276,9 +276,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 20,
         "w": 12,
-        "h": 8
+        "h": 10
       },
       "targets": [
         {
@@ -334,9 +334,9 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 16,
+        "y": 20,
         "w": 12,
-        "h": 8
+        "h": 10
       },
       "targets": [
         {

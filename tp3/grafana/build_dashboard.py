@@ -13,7 +13,7 @@ def q(expr, legend):
     return {"datasource": DS, "expr": expr, "legendFormat": legend, "refId": legend[:20]}
 
 
-def ts(pid, title, targets, unit, x, y, w=12, h=8, maxv=None):
+def ts(pid, title, targets, unit, x, y, w=12, h=10, maxv=None):
     p = {
         "id": pid, "type": "timeseries", "title": title, "datasource": DS,
         "gridPos": {"x": x, "y": y, "w": w, "h": h},
@@ -46,26 +46,29 @@ panels = [
         q(f"sum(rate({CLI}_sum{{{A}}}[1m])) / sum(rate({CLI}_count{{{A}}}[1m]))", "T_client(A→B)"),
         q(f"sum(rate({SRV}_sum{{{A}}}[1m])) / sum(rate({SRV}_count{{{A}}}[1m]))"
           f" - sum(rate({CLI}_sum{{{A}}}[1m])) / sum(rate({CLI}_count{{{A}}}[1m]))", "T_interne(A)"),
-    ], "s", 0, 8),
+    ], "s", 0, 10),
     ts(4, "Errors : part de réponses 5xx (serveur par service, et client A→B)", [
         q(f'sum(rate({SRV}_count{{namespace="perf-lab",http_response_status_code=~"5.."}}[1m])) by (service_name)'
-          f' / sum(rate({SRV}_count{{namespace="perf-lab"}}[1m])) by (service_name)', "serveur {{service_name}}"),
+          f' / sum(rate({SRV}_count{{namespace="perf-lab"}}[1m])) by (service_name)'
+          # 0 instead of "no data" while there is no 5xx at all
+          f' or sum(rate({SRV}_count{{namespace="perf-lab"}}[1m])) by (service_name) * 0', "serveur {{service_name}}"),
         q(f'sum(rate({CLI}_count{{{A},http_response_status_code=~"5.."}}[1m]))'
-          f" / sum(rate({CLI}_count{{{A}}}[1m]))", "client order-api → pricing-engine"),
-    ], "percentunit", 12, 8),
+          f" / sum(rate({CLI}_count{{{A}}}[1m]))"
+          f" or sum(rate({CLI}_count{{{A}}}[1m])) * 0", "client order-api → pricing-engine"),
+    ], "percentunit", 12, 10),
     ts(5, "Duration p99 par service (serveur)", [
         q(f'histogram_quantile(0.99, sum(rate({SRV}_bucket{{namespace="perf-lab"}}[1m])) by (le, service_name))',
           "p99 {{service_name}}"),
         q(f'histogram_quantile(0.50, sum(rate({SRV}_bucket{{namespace="perf-lab"}}[1m])) by (le, service_name))',
           "p50 {{service_name}}"),
-    ], "s", 0, 16),
+    ], "s", 0, 20),
     ts(6, "CPU pricing-engine (cœurs) et part de périodes bridées", [
         q('sum(rate(container_cpu_usage_seconds_total{namespace="perf-lab",container="pricing-engine"}[1m]))',
           "CPU utilisé (cœurs)"),
         q('sum(rate(container_cpu_cfs_throttled_periods_total{namespace="perf-lab",container="pricing-engine"}[1m]))'
           ' / sum(rate(container_cpu_cfs_periods_total{namespace="perf-lab",container="pricing-engine"}[1m]))',
           "périodes bridées (ratio)"),
-    ], "short", 12, 16),
+    ], "short", 12, 20),
 ]
 
 dashboard = {
