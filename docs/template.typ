@@ -110,7 +110,6 @@
   subtitle: "",
   repo: "github.com/KacemMathlouthi/batch-tp-devops-adv",
   image-ref: none,
-  compact: false, // short report: title block on page 1, no cover, no table of contents
   body,
 ) = {
   // Code
@@ -171,9 +170,9 @@
   set page(
     paper: "a4",
     fill: white,
-    margin: if compact { (top: 20mm, bottom: 18mm, x: 20mm) } else { (top: 26mm, bottom: 24mm, left: 24mm, right: 24mm) },
+    margin: (top: 26mm, bottom: 24mm, left: 24mm, right: 24mm),
     header: context {
-      if compact or counter(page).get().first() > 1 [
+      if counter(page).get().first() > 1 [
         #set text(size: 8pt, fill: ink-3, font: geist)
         #grid(
           columns: (1fr, 1fr),
@@ -183,7 +182,7 @@
       ]
     },
     footer: context {
-      if compact or counter(page).get().first() > 1 [
+      if counter(page).get().first() > 1 [
         #set text(size: 8pt, fill: ink-3, font: geist)
         #grid(
           columns: (1fr, 1fr),
@@ -197,23 +196,6 @@
   set text(font: geist, size: 10pt, fill: ink, lang: "fr", number-type: "lining")
   set par(justify: true, leading: 0.75em, spacing: 1.1em)
   set heading(numbering: none)
-
-  if compact {
-    set par(justify: false)
-    grid(
-      columns: (auto, 1fr),
-      column-gutter: 12pt,
-      align: (left + horizon, left + horizon),
-      image("/docs/uni.png", width: 30pt),
-      text(size: 8.5pt, fill: ink-3)[Travaux pratiques, #tp #h(6pt) Kacem Mathlouthi, Oussema Kraiem, Med Amin Haouas #linebreak() #text(font: geist-mono)[#repo]],
-    )
-    v(6pt)
-    block(text(font: display, size: 22pt, weight: 400, fill: ink)[#title])
-    v(2pt)
-    text(size: 10.5pt, fill: ink-2)[#subtitle]
-    v(4pt)
-    body
-  } else {
 
   // Cover
   page(margin: (top: 26mm, bottom: 26mm, left: 24mm, right: 24mm), header: none, footer: none)[
@@ -270,5 +252,4 @@
   pagebreak()
 
   body
-  }
 }
