@@ -253,7 +253,7 @@ Le point d'inflexion est entre 75 et 100 RPS offerts :
 
 La latence se dégrade avant le débit. À 75 RPS, 9 % des périodes sont déjà bridées : une requête qui arrive quand le quota est épuisé attend la période suivante, d'où un p99 à 158 ms pour un p50 à 19 ms. Au palier 125, le débit monte encore à 106 RPS, car chaque requête coûte un peu moins de CPU sous charge (1,0 ms à 100 RPS, 0,85 ms à 125). Au palier 150, il retombe à 68 RPS : order-api garde 300 requêtes en cours, dont la plupart attendent une des 100 connexions de son pool vers B, consomme un cœur entier (0,99) et devient le goulot à son tour.
 
-C'est le comportement d'une file d'attente. Avec un taux d'arrivée $lambda$ et une capacité $mu$, l'attente moyenne croît en $1 / (1 - rho)$, où $rho = lambda / mu$ (modèle M/M/1) : faible tant que $rho$ est loin de 1, elle explose à son approche. Quand $lambda > mu$, la file grossit de $lambda - mu$ requêtes par seconde, sans régime stable.
+C'est un phénomène de mise en file d'attente : au-delà de la capacité de B, les requêtes arrivent plus vite qu'elles ne sont servies, elles s'accumulent en attente et leur temps de réponse ne cesse de croître.
 
 La loi de Little, $L = lambda W$, relie le nombre de requêtes dans le système $L$, le débit $lambda$ et le temps de séjour $W$ :
 - à 50 RPS, $L$ = 49,4 × 0,019 ≈ 0,9 : presque aucune requête n'attend ;
