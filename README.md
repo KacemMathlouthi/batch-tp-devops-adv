@@ -9,6 +9,8 @@ Advanced DevOps labs, 2026–2027. One small FastAPI app (`app/`) deployed on Ku
 | `k8s/` | Kustomize: `base/` + `overlays/dev/` (namespace, replicas, image tag) |
 | `argocd/` | Argo CD Application (auto-sync, prune, self-heal), watching `k8s/overlays/dev` |
 | `tp1/` | GitOps with Argo CD: continuous deployment, drift and self-heal, sync vs health, rollback |
+| `tp2/` | intelligent CI/CD: multi-level tests, confidentiality scan, quality gate |
+| `tp3/` | RED metrics of a two-service chain with eBPF (Beyla), Prometheus, Grafana, k6 |
 | `docs/` | shared report template and fonts (TP2 onwards) |
 
 Each `tpN/compte-rendu/` holds the report (Typst source and PDF, in French).
