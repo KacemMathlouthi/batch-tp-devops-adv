@@ -32,8 +32,9 @@ def query(expr):
 
 def delta(series, by=""):
     """series increase between start and end of the run"""
+    # per series: end - start; a series born during the run (new pod) counts from 0
     group = f" by ({by})" if by else ""
-    return f"(sum{group} ({series} @ {end}) - (sum{group} ({series} @ {start}) or vector(0)))"
+    return f"sum{group} (({series} @ {end} - {series} @ {start}) or {series} @ {end})"
 
 
 def stats(metric, sel):
