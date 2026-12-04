@@ -1,1 +1,1 @@
-Raw results of the four runs: k6 summary (`<regime>.txt`), k6 start/end times, and the RED numbers read from Prometheus by `collect.py` (`<regime>.json`).
+Raw results of the four runs: k6 summary as captured in the terminal (`<regime>.raw`, with colours), table printed by `collect.py` (`<regime>.table`), k6 start/end times, and the RED numbers read from Prometheus by `collect.py` (`<regime>.json`).

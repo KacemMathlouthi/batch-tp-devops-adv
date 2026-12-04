@@ -1,0 +1,5 @@
+regime=nominal window=186s
+                                            rps   avg_ms   p50_ms   p95_ms   p99_ms  err_pct
+order-api (serveur)                        50.0     22.0     21.3     27.3     34.5      0.0
+order-api -> pricing-engine (client)       50.0     17.0     17.1     19.6     21.4      0.0
+pricing-engine (serveur)                   50.0     16.0     15.7     17.8     18.0      0.0

@@ -1,0 +1,29 @@
+[01;32mkacem@Kacem[00m:[01;34m~/projects/adv-devops/tp3[00m$ k6/run.sh constant.js tail
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 9001    48.374088/s
+    checks_succeeded...: 100.00% 9001 out of 9001
+    checks_failed......: 0.00%   0 out of 9001
+
+    ✓ status 200
+
+    HTTP
+    http_req_duration..............: avg=54.12ms med=22.34ms p(95)=603ms    p(99)=609.43ms max=1.53s   
+      { expected_response:true }...: avg=54.12ms med=22.34ms p(95)=603ms    p(99)=609.43ms max=1.53s   
+    http_req_failed................: 0.00%  0 out of 9001
+    http_reqs......................: 9001   48.374088/s
+
+    EXECUTION
+    iteration_duration.............: avg=52.81ms med=22.71ms p(95)=603.18ms p(99)=609.73ms max=646.06ms
+    iterations.....................: 9001   48.374088/s
+    vus............................: 4      min=1         max=8 
+    vus_max........................: 50     min=50        max=50
+
+    NETWORK
+    data_received..................: 1.7 MB 9.2 kB/s
+    data_sent......................: 1.5 MB 8.3 kB/s
+
+
+
