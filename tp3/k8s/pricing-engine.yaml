@@ -23,7 +23,7 @@ spec:
             - {name: SLOW_RATIO, value: "0"}
             - {name: SLOW_LATENCY_MS, value: "0"}
             - {name: ERROR_RATE, value: "0"}
-            - {name: CPU_WORK, value: "7500"}   # ~1 ms of CPU per request
+            - {name: CPU_WORK, value: "0"}
           readinessProbe:
             httpGet: {path: /healthz, port: http}
           resources:
