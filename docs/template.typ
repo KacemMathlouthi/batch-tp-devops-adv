@@ -171,7 +171,7 @@
   set page(
     paper: "a4",
     fill: white,
-    margin: (top: 26mm, bottom: 24mm, left: 24mm, right: 24mm),
+    margin: if compact { (top: 20mm, bottom: 18mm, x: 20mm) } else { (top: 26mm, bottom: 24mm, left: 24mm, right: 24mm) },
     header: context {
       if compact or counter(page).get().first() > 1 [
         #set text(size: 8pt, fill: ink-3, font: geist)
