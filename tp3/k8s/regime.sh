@@ -3,12 +3,10 @@
 # usage: k8s/regime.sh nominal|errors|tail|saturation
 set -euo pipefail
 ns=(-n perf-lab)
-base=(BASE_LATENCY_MS=15 SLOW_RATIO=0 SLOW_LATENCY_MS=0 ERROR_RATE=0 CPU_WORK=0)
 case $1 in
-  nominal)    env=("${base[@]}") ;;
-  errors)     env=("${base[@]}" ERROR_RATE=0.10) ;;                          # 10 % HTTP 500
-  tail)       env=("${base[@]}" SLOW_RATIO=0.05 SLOW_LATENCY_MS=600) ;;      # 95 % at 15 ms, 5 % at 600 ms
-  saturation) env=("${base[@]}") ;;
+  nominal|saturation) env=(BASE_LATENCY_MS=15 SLOW_RATIO=0    SLOW_LATENCY_MS=0   ERROR_RATE=0    CPU_WORK=0) ;;
+  errors)             env=(BASE_LATENCY_MS=15 SLOW_RATIO=0    SLOW_LATENCY_MS=0   ERROR_RATE=0.10 CPU_WORK=0) ;;  # 10 % HTTP 500
+  tail)               env=(BASE_LATENCY_MS=15 SLOW_RATIO=0.05 SLOW_LATENCY_MS=600 ERROR_RATE=0    CPU_WORK=0) ;;  # 5 % at 600 ms
   *) echo "unknown regime $1" >&2; exit 1 ;;
 esac
 if [[ $1 == saturation ]]; then
