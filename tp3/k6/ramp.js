@@ -13,7 +13,7 @@ export const options = {
       startRate: steps[0],
       timeUnit: '1s',
       preAllocatedVUs: 100,
-      maxVUs: 3000,
+      maxVUs: 300,          // at most 300 requests in flight: beyond, k6 drops iterations
       // each level: 5 s to reach it, then hold it for 55 s
       stages: steps.flatMap((rate) => [
         { target: rate, duration: '5s' },
