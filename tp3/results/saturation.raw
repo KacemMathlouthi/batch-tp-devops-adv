@@ -1,0 +1,31 @@
+[01;32mkacem@Kacem[00m:[01;34m~/projects/adv-devops/tp3[00m$ k6/run.sh ramp.js saturation
+time="2026-12-04T00:50:34Z" level=warning msg="Insufficient VUs, reached 300 active VUs and cannot initialize more" executor=ramping-arrival-rate scenario=ramp_to_150rps
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 25775   69.127345/s
+    checks_succeeded...: 100.00% 25775 out of 25775
+    checks_failed......: 0.00%   0 out of 25775
+
+    ✓ status 200
+
+    HTTP
+    http_req_duration..............: avg=1.03s   med=19.68ms p(95)=4.3s  p(99)=5s   max=5.91s
+      { expected_response:true }...: avg=1.03s   med=19.68ms p(95)=4.3s  p(99)=5s   max=5.91s
+    http_req_failed................: 0.00%  0 out of 25775
+    http_reqs......................: 25775  69.127345/s
+
+    EXECUTION
+    dropped_iterations.............: 5412   14.514731/s
+    iteration_duration.............: avg=999.9ms med=19.88ms p(95)=4.16s p(99)=4.4s max=4.99s
+    iterations.....................: 25775  69.127345/s
+    vus............................: 133    min=0          max=300
+    vus_max........................: 300    min=100        max=300
+
+    NETWORK
+    data_received..................: 4.9 MB 13 kB/s
+    data_sent......................: 4.4 MB 12 kB/s
+
+
+
