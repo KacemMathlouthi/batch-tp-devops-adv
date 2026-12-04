@@ -13,7 +13,7 @@ def q(expr, legend):
     return {"datasource": DS, "expr": expr, "legendFormat": legend, "refId": legend[:20]}
 
 
-def ts(pid, title, targets, unit, x, y, w=12, h=10, maxv=None):
+def ts(pid, title, targets, unit, x, y, w=12, h=10, maxv=None, soft_max=None):
     p = {
         "id": pid, "type": "timeseries", "title": title, "datasource": DS,
         "gridPos": {"x": x, "y": y, "w": w, "h": h},
@@ -22,6 +22,9 @@ def ts(pid, title, targets, unit, x, y, w=12, h=10, maxv=None):
         "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"]},
                     "tooltip": {"mode": "multi"}},
     }
+    if soft_max is not None:
+        p["fieldConfig"]["defaults"]["min"] = 0
+        p["fieldConfig"]["defaults"]["custom"]["axisSoftMax"] = soft_max
     if maxv is not None:
         p["fieldConfig"]["defaults"]["max"] = maxv
     return p
@@ -55,7 +58,7 @@ panels = [
         q(f'sum(rate({CLI}_count{{{A},http_response_status_code=~"5.."}}[1m]))'
           f" / sum(rate({CLI}_count{{{A}}}[1m]))"
           f" or sum(rate({CLI}_count{{{A}}}[1m])) * 0", "client order-api → pricing-engine"),
-    ], "percentunit", 12, 10),
+    ], "percentunit", 12, 10, soft_max=0.15),
     ts(5, "Duration p99 par service (serveur)", [
         q(f'histogram_quantile(0.99, sum(rate({SRV}_bucket{{namespace="perf-lab"}}[1m])) by (le, service_name))',
           "p99 {{service_name}}"),

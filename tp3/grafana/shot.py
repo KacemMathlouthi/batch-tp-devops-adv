@@ -21,7 +21,7 @@ if panel:
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path="/usr/bin/google-chrome")
-    page = browser.new_page(viewport={"width": 1600, "height": 980} if not panel else {"width": 900, "height": 420},
+    page = browser.new_page(viewport={"width": 1600, "height": 1290} if not panel else {"width": 900, "height": 420},
                             device_scale_factor=2)
     page.goto(url, wait_until="networkidle")
     page.wait_for_timeout(4000)
